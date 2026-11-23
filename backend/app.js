@@ -13,6 +13,8 @@ const app = express();
 // Allowed Origins
 const allowedOrigins = [
   'https://noolzcoin.netlify.app',
+  "https://noolz.co.in",
+  "https://www.noolz.co.in",
   process.env.CLIENT_URL,
   'http://localhost:5173',
   'http://localhost:3000',
