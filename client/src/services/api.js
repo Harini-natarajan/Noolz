@@ -1,20 +1,28 @@
 const API_BASE = '/api';
 
 /**
- * Retrieve current JWT access token from memory / localStorage
+ * The access token lives ONLY in memory (never localStorage / sessionStorage).
+ * The long-lived refresh token is an HttpOnly cookie that JavaScript cannot read.
+ * A page reload restores the session through a silent cookie-based refresh.
  */
-export const getStoredToken = () => localStorage.getItem('noolz_admin_token');
+let accessToken = null;
 
-/**
- * Store JWT access token
- */
+// Remove any token left in storage by the previous (insecure) implementation
+try {
+  localStorage.removeItem('noolz_admin_token');
+  sessionStorage.removeItem('noolz_admin_token');
+} catch {
+  /* storage unavailable */
+}
+
+export const getStoredToken = () => accessToken;
+
 export const setStoredToken = (token) => {
-  if (token) {
-    localStorage.setItem('noolz_admin_token', token);
-  } else {
-    localStorage.removeItem('noolz_admin_token');
-  }
+  accessToken = token || null;
 };
+
+// Custom header required by the server for cookie-authenticated endpoints (CSRF defence)
+const CSRF_HEADERS = { 'X-Requested-With': 'noolz-admin' };
 
 // Concurrency lock for refresh token request
 let refreshPromise = null;
@@ -23,13 +31,22 @@ async function attemptTokenRefresh() {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
-        const response = await fetch(`${API_BASE}/auth/refresh`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include', // sends HTTP-only refreshToken cookie
-        });
+        const doRefresh = async () => {
+          const response = await fetch(`${API_BASE}/auth/refresh`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...CSRF_HEADERS },
+            credentials: 'include', // sends HTTP-only refresh cookie
+          });
+          const data = await response.json().catch(() => ({}));
+          return { response, data };
+        };
 
-        const data = await response.json().catch(() => ({}));
+        let { response, data } = await doRefresh();
+        // Another tab rotated the cookie at the same moment: retry once with the new cookie
+        if (data.code === 'REFRESH_RACE') {
+          await new Promise((r) => setTimeout(r, 400));
+          ({ response, data } = await doRefresh());
+        }
 
         if (!response.ok || !data.accessToken) {
           setStoredToken(null);
@@ -60,7 +77,7 @@ async function attemptTokenRefresh() {
  */
 async function request(endpoint, options = {}, isRetry = false) {
   const url = `${API_BASE}${endpoint}`;
-  let token = getStoredToken();
+  const token = getStoredToken();
 
   const headers = {
     ...options.headers,
@@ -85,7 +102,10 @@ async function request(endpoint, options = {}, isRetry = false) {
     const data = await response.json().catch(() => ({}));
 
     // If access token is expired or unauthorized, and not already retrying
-    const isAuthRoute = endpoint.startsWith('/auth/login') || endpoint.startsWith('/auth/refresh');
+    const isAuthRoute =
+      endpoint.startsWith('/auth/login') ||
+      endpoint.startsWith('/auth/refresh') ||
+      endpoint.startsWith('/auth/logout');
     if (response.status === 401 && !isRetry && !isAuthRoute) {
       try {
         const newToken = await attemptTokenRefresh();
@@ -127,8 +147,18 @@ export const api = {
     logout: () =>
       request('/auth/logout', {
         method: 'POST',
+        headers: CSRF_HEADERS,
       }),
     getMe: () => request('/auth/me'),
+    changePassword: (currentPassword, newPassword) =>
+      request('/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      }),
+    getSessions: () => request('/auth/sessions'),
+    revokeSession: (id) => request(`/auth/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    revokeOtherSessions: () => request('/auth/sessions/revoke-others', { method: 'POST' }),
+    getAuditLog: () => request('/auth/audit-log'),
   },
 
   // Products

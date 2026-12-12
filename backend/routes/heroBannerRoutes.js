@@ -9,6 +9,7 @@ import {
 } from '../controllers/heroBannerController.js';
 import { protect, requireAdmin } from '../middleware/authMiddleware.js';
 import { uploadSingleImage } from '../middleware/uploadMiddleware.js';
+import { auditAdminAction } from '../utils/audit.js';
 
 const router = express.Router();
 
@@ -22,8 +23,8 @@ router.get('/', protect, requireAdmin, getHeroBanners);
 router.get('/:id', getHeroBannerById);
 
 // Admin-only mutations
-router.post('/', protect, requireAdmin, uploadSingleImage, createHeroBanner);
-router.put('/:id', protect, requireAdmin, uploadSingleImage, updateHeroBanner);
-router.delete('/:id', protect, requireAdmin, deleteHeroBanner);
+router.post('/', protect, requireAdmin, auditAdminAction('BANNER_CREATE'), uploadSingleImage, createHeroBanner);
+router.put('/:id', protect, requireAdmin, auditAdminAction('BANNER_UPDATE'), uploadSingleImage, updateHeroBanner);
+router.delete('/:id', protect, requireAdmin, auditAdminAction('BANNER_DELETE'), deleteHeroBanner);
 
 export default router;

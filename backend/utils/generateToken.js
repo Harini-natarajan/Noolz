@@ -1,67 +1,58 @@
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
+import { getJwtSecrets } from '../config/env.js';
 
-const getAccessSecret = () =>
-  process.env.JWT_ACCESS_SECRET || process.env.JWT_SECRET || 'noolz_access_secret_default_key';
+const ISSUER = 'noolz-api';
+const ACCESS_AUDIENCE = 'noolz-admin';
+const REFRESH_AUDIENCE = 'noolz-admin-refresh';
+const ALGORITHM = 'HS256';
 
-const getRefreshSecret = () =>
-  process.env.JWT_REFRESH_SECRET ||
-  (process.env.JWT_SECRET ? `${process.env.JWT_SECRET}_refresh` : 'noolz_refresh_secret_default_key');
+/** SHA-256 hex digest (used to store refresh tokens / throttle keys safely). */
+export const hashToken = (value) =>
+  crypto.createHash('sha256').update(String(value)).digest('hex');
 
 /**
- * Generate a short-lived access token (15 minutes)
- * @param {object} admin - Admin document or object with _id, role, username
- * @returns {string} - Signed JWT access token
+ * Short-lived access token (default 15 minutes), bound to a server-side session.
+ * The role is NOT carried in the token; the server always re-reads it from the DB.
  */
-export const generateAccessToken = (admin) => {
-  return jwt.sign(
+export const generateAccessToken = (admin, sessionId) =>
+  jwt.sign(
+    { sid: String(sessionId), jti: crypto.randomUUID() },
+    getJwtSecrets().access,
     {
-      id: admin._id || admin.id,
-      role: admin.role || 'admin',
-      username: admin.username,
-      jti: crypto.randomUUID(),
-    },
-    getAccessSecret(),
-    {
+      algorithm: ALGORITHM,
       expiresIn: process.env.JWT_ACCESS_EXPIRE || '15m',
+      issuer: ISSUER,
+      audience: ACCESS_AUDIENCE,
+      subject: String(admin._id || admin.id),
     }
   );
-};
 
-/**
- * Generate a long-lived refresh token (7 days)
- * @param {object} admin - Admin document or object with _id
- * @returns {string} - Signed JWT refresh token
- */
-export const generateRefreshToken = (admin) => {
-  return jwt.sign(
+/** Refresh token (default 7 days). Rotated on every use and stored hashed. */
+export const generateRefreshToken = (admin, sessionId) =>
+  jwt.sign(
+    { sid: String(sessionId), jti: crypto.randomUUID() },
+    getJwtSecrets().refresh,
     {
-      id: admin._id || admin.id,
-    },
-    getRefreshSecret(),
-    {
+      algorithm: ALGORITHM,
       expiresIn: process.env.JWT_REFRESH_EXPIRE || '7d',
+      issuer: ISSUER,
+      audience: REFRESH_AUDIENCE,
+      subject: String(admin._id || admin.id),
     }
   );
-};
 
-/**
- * Verify access token
- * @param {string} token
- */
-export const verifyAccessToken = (token) => {
-  return jwt.verify(token, getAccessSecret());
-};
+export const verifyAccessToken = (token) =>
+  jwt.verify(token, getJwtSecrets().access, {
+    algorithms: [ALGORITHM],
+    issuer: ISSUER,
+    audience: ACCESS_AUDIENCE,
+  });
 
-/**
- * Verify refresh token
- * @param {string} token
- */
-export const verifyRefreshToken = (token) => {
-  return jwt.verify(token, getRefreshSecret());
-};
-
-// Backwards-compatibility alias
-export const generateToken = (id, role = 'admin') => {
-  return generateAccessToken({ _id: id, role });
-};
+export const verifyRefreshToken = (token, { ignoreExpiration = false } = {}) =>
+  jwt.verify(token, getJwtSecrets().refresh, {
+    algorithms: [ALGORITHM],
+    issuer: ISSUER,
+    audience: REFRESH_AUDIENCE,
+    ignoreExpiration,
+  });

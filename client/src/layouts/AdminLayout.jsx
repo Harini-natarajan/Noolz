@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Boxes, ExternalLink, History, Images, LayoutDashboard, LogOut, Menu, PackagePlus, Package, Settings, X,
+  Boxes, ExternalLink, History, Images, LayoutDashboard, LogOut, Menu, PackagePlus, Package, Settings, ShieldCheck, X,
 } from 'lucide-react';
 import Logo from '../components/Logo';
 import { useStore } from '../context/StoreContext';
@@ -16,6 +16,7 @@ const NAV = [
   { to: '/admin/stock', label: 'Stock Management', icon: Boxes },
   { to: '/admin/history', label: 'Stock History', icon: History },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
+  { to: '/admin/security', label: 'Security', icon: ShieldCheck },
 ];
 
 const TITLES = [
@@ -28,6 +29,7 @@ const TITLES = [
   ['/admin/stock', 'Stock Management'],
   ['/admin/history', 'Stock History'],
   ['/admin/settings', 'Settings'],
+  ['/admin/security', 'Security'],
   ['/admin', 'Dashboard'],
 ];
 
@@ -51,10 +53,10 @@ export default function AdminLayout() {
     }
   }, [loading, isAuthenticated, navigate, pathname]);
 
-  const logout = () => {
-    authLogout();
+  const logout = async () => {
+    await authLogout();
     toast('Logged out of the admin dashboard.', 'info');
-    navigate('/admin/login');
+    navigate('/admin/login', { replace: true });
   };
 
   if (loading) {

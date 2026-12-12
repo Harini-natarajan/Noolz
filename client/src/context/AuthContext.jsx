@@ -8,28 +8,17 @@ export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => getStoredToken());
   const [loading, setLoading] = useState(true);
 
-  // Initialize and verify authentication on app load
+  // Restore the session on load via the HttpOnly refresh cookie (token is kept in memory only)
   useEffect(() => {
     let isMounted = true;
 
     async function initializeAuth() {
-      const storedToken = getStoredToken();
-
-      if (storedToken) {
-        try {
-          const res = await api.auth.getMe();
-          if (isMounted && res.success && res.admin) {
-            setAdmin(res.admin);
-            setToken(storedToken);
-            setLoading(false);
-            return;
-          }
-        } catch {
-          // Access token might be expired; attempt refresh below
-        }
+      // Public visitors never touch the auth endpoints
+      if (!window.location.pathname.startsWith('/admin')) {
+        if (isMounted) setLoading(false);
+        return;
       }
 
-      // Attempt silent refresh via HTTP-only cookie
       try {
         const refreshedToken = await api.auth.refresh();
         if (refreshedToken) {
@@ -93,6 +82,13 @@ export function AuthProvider({ children }) {
     throw new Error(res.message || 'Login failed');
   }, []);
 
+  // After a password change the server issues a fresh session for this device
+  const applySession = useCallback((newToken, newAdmin) => {
+    setStoredToken(newToken);
+    setToken(newToken);
+    if (newAdmin) setAdmin(newAdmin);
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.auth.logout();
@@ -112,6 +108,7 @@ export function AuthProvider({ children }) {
     loading,
     login,
     logout,
+    applySession,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

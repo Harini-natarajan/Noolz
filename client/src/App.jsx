@@ -14,6 +14,7 @@ import ProductForm from './pages/admin/ProductForm';
 import StockManagement from './pages/admin/StockManagement';
 import StockHistory from './pages/admin/StockHistory';
 import AdminSettings from './pages/admin/AdminSettings';
+import AdminSecurity from './pages/admin/AdminSecurity';
 import AdminLogin from './pages/admin/AdminLogin';
 import AdminHeroBanners from './pages/admin/AdminHeroBanners';
 import HeroBannerForm from './pages/admin/HeroBannerForm';
@@ -55,6 +56,7 @@ export default function App() {
         <Route path="stock" element={<StockManagement />} />
         <Route path="history" element={<StockHistory />} />
         <Route path="settings" element={<AdminSettings />} />
+        <Route path="security" element={<AdminSecurity />} />
       </Route>
     </Routes>
   );

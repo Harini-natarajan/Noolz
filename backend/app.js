@@ -1,50 +1,49 @@
-
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 
 import authRoutes from './routes/authRoutes.js';
 import productRoutes from './routes/productRoutes.js';
 import stockRoutes from './routes/stockRoutes.js';
 import heroBannerRoutes from './routes/heroBannerRoutes.js';
+import {
+  enforceHttps,
+  corsOptions,
+  sanitizeRequest,
+  errorHandler,
+} from './middleware/securityMiddleware.js';
 
 const app = express();
 
-// Allowed Origins
-const allowedOrigins = [
-  'https://noolzcoin.netlify.app',
-  "https://noolz.co.in",
-  "https://www.noolz.co.in",
-  process.env.CLIENT_URL,
-  'http://localhost:5173',
-  'http://localhost:3000',
-  'http://localhost:8888',
-].filter(Boolean);
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
+// Security headers (HSTS, nosniff, frameguard, referrer policy, CSP for API responses ...)
 app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error('Not allowed by CORS'));
-    },
-    credentials: true,
+  helmet({
+    crossOriginResourcePolicy: { policy: 'same-site' },
+    hsts: { maxAge: 31536000, includeSubDomains: true },
   })
 );
 
+app.use(enforceHttps);
+
+// Strict origin allowlist (see config/env.js getAllowedOrigins)
+app.use(cors(corsOptions()));
+
 app.use(cookieParser());
 
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// Body size limits (Netlify Functions cap request bodies at ~6MB anyway)
+app.use(express.json({ limit: '6mb' }));
+app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
-// Health Check
+// Strip MongoDB operator keys ($ne, $where, ...) from body/query/params
+app.use(sanitizeRequest);
+
+// Health Check (no internal details)
 app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    status: 'success',
-    message: 'NOOLZ Backend API is running smoothly.',
-    timestamp: new Date().toISOString(),
-  });
+  res.status(200).json({ status: 'success' });
 });
 
 // API Routes
@@ -57,24 +56,11 @@ app.use('/api/hero-banners', heroBannerRoutes);
 app.use((req, res) => {
   res.status(404).json({
     success: false,
-    message: `API endpoint '${req.originalUrl}' not found.`,
+    message: 'API endpoint not found.',
   });
 });
 
-// Error Handler
-app.use((err, req, res, next) => {
-  console.error('[Server Error]', err.stack || err.message);
-
-  const statusCode =
-    err.statusCode || (res.statusCode === 200 ? 500 : res.statusCode);
-
-  res.status(statusCode).json({
-    success: false,
-    message: err.message || 'Internal Server Error',
-    ...(process.env.NODE_ENV === 'development' && {
-      stack: err.stack,
-    }),
-  });
-});
+// Central error handler (no stack traces / internals)
+app.use(errorHandler);
 
 export default app;

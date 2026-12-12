@@ -1,6 +1,34 @@
 import HeroBanner from '../models/HeroBanner.js';
 import { uploadToCloudinary, deleteFromCloudinary } from '../config/cloudinary.js';
 
+const TEXT_FIELDS = ['title', 'subtitle', 'eyebrow', 'buttonText', 'buttonLink', 'imageUrl', 'fallbackImage'];
+
+/** Only same-site paths ("/x") or http(s) URLs are accepted (blocks javascript:, data:, //evil). */
+const isSafeUrl = (value) => {
+  if (typeof value !== 'string') return false;
+  if (value.startsWith('/') && !value.startsWith('//') && !value.includes('\\')) return true;
+  try {
+    const u = new URL(value);
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch {
+    return false;
+  }
+};
+
+/** Returns an error message for invalid banner input, otherwise null (also whitelists field types). */
+const validateBannerBody = (body) => {
+  for (const f of TEXT_FIELDS) {
+    if (body[f] !== undefined && body[f] !== null && typeof body[f] !== 'string') {
+      return `Invalid value for ${f}.`;
+    }
+    if (typeof body[f] === 'string' && body[f].length > 500) return `${f} is too long.`;
+  }
+  for (const f of ['buttonLink', 'imageUrl', 'fallbackImage']) {
+    if (body[f] && !isSafeUrl(body[f])) return `${f} must be a relative path or an http(s) URL.`;
+  }
+  return null;
+};
+
 /**
  * @desc    Get all hero banners (Admin view: active and inactive)
  * @route   GET /api/hero-banners
@@ -80,6 +108,10 @@ export const getHeroBannerById = async (req, res, next) => {
  */
 export const createHeroBanner = async (req, res, next) => {
   try {
+    const invalid = validateBannerBody(req.body || {});
+    if (invalid) {
+      return res.status(400).json({ success: false, message: invalid });
+    }
     let {
       title,
       subtitle,
@@ -147,6 +179,10 @@ export const createHeroBanner = async (req, res, next) => {
  */
 export const updateHeroBanner = async (req, res, next) => {
   try {
+    const invalid = validateBannerBody(req.body || {});
+    if (invalid) {
+      return res.status(400).json({ success: false, message: invalid });
+    }
     const banner = await HeroBanner.findById(req.params.id);
 
     if (!banner) {

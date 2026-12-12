@@ -17,8 +17,8 @@ export const EXISTING_HERO_BANNERS = [
     buttonText: "Explore Men's Collection",
     buttonLink: '/shop/mens',
     imageUrl:
-      'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=1920&q=85',
-    fallbackImage: '/hero/slide-men.svg',
+      '/categories/men.jpg',
+    fallbackImage: '',
     displayOrder: 1,
     isActive: true,
   },
@@ -29,8 +29,8 @@ export const EXISTING_HERO_BANNERS = [
     buttonText: "Explore Women's Collection",
     buttonLink: '/shop/womens',
     imageUrl:
-      'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1920&q=85',
-    fallbackImage: '/hero/slide-women.svg',
+      '/categories/women.jpg',
+    fallbackImage: '',
     displayOrder: 2,
     isActive: true,
   },
@@ -41,8 +41,8 @@ export const EXISTING_HERO_BANNERS = [
     buttonText: "Explore Kids' Collection",
     buttonLink: '/shop/kids',
     imageUrl:
-      'https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=1920&q=85',
-    fallbackImage: '/hero/slide-kids.svg',
+      '/categories/kids.jpg',
+    fallbackImage: '',
     displayOrder: 3,
     isActive: true,
   },
@@ -53,8 +53,8 @@ export const EXISTING_HERO_BANNERS = [
     buttonText: 'Explore Tote Bags',
     buttonLink: '/shop/tote-bags',
     imageUrl:
-      'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=1920&q=85',
-    fallbackImage: '/hero/slide-tote.svg',
+      '/categories/tote.jpg',
+    fallbackImage: '',
     displayOrder: 4,
     isActive: true,
   },

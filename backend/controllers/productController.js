@@ -9,7 +9,12 @@ import { uploadToCloudinary, deleteFromCloudinary } from '../config/cloudinary.j
  */
 export const getProducts = async (req, res, next) => {
   try {
-    const { category, subcategory, featured, q, sort } = req.query;
+    const { featured, sort } = req.query;
+    // Only plain strings are accepted from the query string (blocks operator/array injection)
+    const str = (v) => (typeof v === 'string' ? v : '');
+    const category = str(req.query.category);
+    const subcategory = str(req.query.subcategory);
+    const q = str(req.query.q).slice(0, 100);
 
     const filter = {};
 
@@ -30,9 +35,11 @@ export const getProducts = async (req, res, next) => {
 
     // Search by product name or description
     if (q && q.trim()) {
+      // Escape regex metacharacters (prevents regex injection / ReDoS)
+      const safe = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.$or = [
-        { name: { $regex: q.trim(), $options: 'i' } },
-        { description: { $regex: q.trim(), $options: 'i' } },
+        { name: { $regex: safe, $options: 'i' } },
+        { description: { $regex: safe, $options: 'i' } },
       ];
     }
 

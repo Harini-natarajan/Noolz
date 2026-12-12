@@ -196,7 +196,12 @@ export const adjustVariantStock = async (req, res, next) => {
  */
 export const getStockHistory = async (req, res, next) => {
   try {
-    const { q, type, productId, limit = 100, page = 1 } = req.query;
+    const q = typeof req.query.q === 'string' ? req.query.q.slice(0, 100) : '';
+    const type = typeof req.query.type === 'string' ? req.query.type : '';
+    const productId = typeof req.query.productId === 'string' ? req.query.productId : '';
+    // Clamp pagination values
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 500);
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
 
     const filter = {};
 
@@ -205,7 +210,10 @@ export const getStockHistory = async (req, res, next) => {
     }
 
     if (q && q.trim()) {
-      filter.productName = { $regex: q.trim(), $options: 'i' };
+      filter.productName = {
+        $regex: q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+        $options: 'i',
+      };
     }
 
     if (type === 'added') {

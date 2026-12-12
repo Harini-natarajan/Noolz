@@ -13,7 +13,6 @@ const FALLBACK_SLIDES = [
     buttonText: "Explore Men's Collection",
     link: '/shop/mens',
     image: '/categories/men.jpg',
-    fallbackImage: '/hero/slide-men.svg',
   },
   {
     id: 'women',
@@ -24,7 +23,6 @@ const FALLBACK_SLIDES = [
     buttonText: "Explore Women's Collection",
     link: '/shop/womens',
     image: '/categories/women.jpg',
-    fallbackImage: '/hero/slide-women.svg',
   },
   {
     id: 'kids',
@@ -35,7 +33,6 @@ const FALLBACK_SLIDES = [
     buttonText: "Explore Kids' Collection",
     link: '/shop/kids',
     image: '/categories/kids.jpg',
-    fallbackImage: '/hero/slide-kids.svg',
   },
   {
     id: 'tote',
@@ -46,11 +43,10 @@ const FALLBACK_SLIDES = [
     buttonText: 'Explore Tote Bags',
     link: '/shop/tote-bags',
     image: '/categories/tote.jpg',
-    fallbackImage: '/hero/slide-tote.svg',
   },
 ];
 
-const AUTOPLAY_INTERVAL = 5000; // 5 seconds
+const AUTOPLAY_INTERVAL = 2000; // 2 seconds
 
 export default function HeroCarousel() {
   const [slides, setSlides] = useState(FALLBACK_SLIDES);
@@ -75,7 +71,7 @@ export default function HeroCarousel() {
             buttonText: b.buttonText || 'Explore Collection',
             link: b.buttonLink || '/shop',
             image: b.imageUrl,
-            fallbackImage: b.fallbackImage || '/hero/slide-men.svg',
+            fallbackImage: b.fallbackImage || '',
           }));
           setSlides(mapped);
         }

@@ -7,6 +7,7 @@ import {
   getStockAlerts,
 } from '../controllers/stockController.js';
 import { protect, requireAdmin } from '../middleware/authMiddleware.js';
+import { auditAdminAction } from '../utils/audit.js';
 
 const router = express.Router();
 
@@ -16,7 +17,7 @@ router.use(protect, requireAdmin);
 router.get('/overview', getStockOverview);
 router.get('/alerts', getStockAlerts);
 router.get('/history', getStockHistory);
-router.put('/:productId', updateVariantStock);
-router.post('/:productId/adjust', adjustVariantStock);
+router.put('/:productId', auditAdminAction('STOCK_UPDATE'), updateVariantStock);
+router.post('/:productId/adjust', auditAdminAction('STOCK_ADJUST'), adjustVariantStock);
 
 export default router;
